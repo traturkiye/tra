@@ -46,22 +46,38 @@ const traffic=motion(scene,g,roads.promenade),bike=courier(scene),ui=guide(scene
 fx=finish(renderer,scene,cam);
 let a,chase,last,start,frames=0,fps=0,runStart,totalFrames=0,slowest=Infinity,dark=params.has('night')?1:0;
 let sightseeing=-1,arrival=0;
-const keys=new Set(),sheet=$('summary');
+const keys=new Set(),fingers=new Map(),sheet=$('summary');
 night.value=dark;
 let accumulator=0;
+// Touch keeps its own pointers so one finger can release without dropping the
+// keyboard, while focus loss clears both before the next drive step reads them.
+function driveOn(code){
+  if(keys.has(code))return true;
+  for(const held of fingers.values())if(held===code)return true;
+  return false;
+}
+function paintTouch(){
+  for(const button of $('touch').querySelectorAll('button')){
+    const on=[...fingers.values()].includes(button.dataset.key);
+    button.classList.toggle('on',on);
+    button.setAttribute('aria-pressed',String(on));
+  }
+}
+function releaseFingers(){fingers.clear();paintTouch()}
+function releaseHeld(){keys.clear();releaseFingers()}
 function begin(demo){
   accumulator=0;
-  sheet.close();keys.clear();a?.physics.free();a=new Ride(g,demo);chase=new Chase(cam,g,a);
+  sheet.close();releaseHeld();a?.physics.free();a=new Ride(g,demo);chase=new Chase(cam,g,a);
   last=start=performance.now();frames=0;totalFrames=0;runStart=0;slowest=Infinity;
 }
 function tour(index){
-  keys.clear();sightseeing=index;arrival=time.value;
+  releaseHeld();sightseeing=index;arrival=time.value;
   $('hud').hidden=index>=0;$('tour').hidden=index<0;
   if(index>=0)$('landmark').textContent=icons.views[index].name;
   else {chase=new Chase(cam,g,a);start=performance.now();frames=totalFrames=runStart=0;slowest=Infinity}
 }
 function pilot(){
-  keys.clear();a.demo=false;a.auto=!a.auto;a.started=true;a.intent=0;
+  releaseHeld();a.demo=false;a.auto=!a.auto;a.started=true;a.intent=0;
 }
 function summary(){
   sheet.querySelector('h2').textContent=a.paused?'Vardiya duraklatıldı':a.demo?'Demo tamamlandı':'Vardiya özeti';
@@ -74,7 +90,7 @@ function summary(){
 }
 function pause(){
   if(a.ended)return;
-  keys.clear();a.paused=!a.paused;
+  releaseHeld();a.paused=!a.paused;
   if(a.paused)summary();else{sheet.close();last=performance.now()}
 }
 sheet.oncancel=e=>{e.preventDefault();if(a.paused)pause()};
@@ -106,7 +122,27 @@ addEventListener('keydown',e=>{
   }
 });
 addEventListener('keyup',e=>keys.delete(bindings[e.code]||e.code));
-addEventListener('blur',()=>keys.clear());
+addEventListener('blur',releaseHeld);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)releaseHeld()});
+const pad=$('touch');
+pad.addEventListener('pointerdown',e=>{
+  const button=e.target.closest?.('button');
+  if(!button||!pad.contains(button)||!a||a.ended||a.paused||sightseeing>=0)return;
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  e.preventDefault();
+  try{button.setPointerCapture(e.pointerId)}catch{}
+  a.auto=a.demo=false;
+  fingers.set(e.pointerId,button.dataset.key);
+  paintTouch();
+},{passive:false});
+function endFinger(e){
+  if(!fingers.has(e.pointerId))return;
+  fingers.delete(e.pointerId);paintTouch();
+}
+addEventListener('pointerup',endFinger);
+addEventListener('pointercancel',endFinger);
+addEventListener('touchcancel',releaseFingers);
+pad.addEventListener('contextmenu',e=>e.preventDefault());
 
 function frame(now){
   if(window.ilkKare&&!window.ilkSunum)window.ilkSunum=performance.now();
@@ -133,9 +169,9 @@ function frame(now){
       if(!window.ilkKare)window.ilkKare=performance.now();
       $('loading').hidden=true;requestAnimationFrame(frame);return;
     }
-    const drift=keys.has('Shift'),brake=keys.has('KeyS');
+    const drift=keys.has('Shift'),brake=driveOn('KeyS');
     accumulator+=dt;
-    for(;accumulator>=1/60;accumulator-=1/60)a.update(1/60,keys.has('KeyW'),brake,drift,Number(keys.has('KeyD'))-Number(keys.has('KeyA')));
+    for(;accumulator>=1/60;accumulator-=1/60)a.update(1/60,driveOn('KeyW'),brake,drift,Number(driveOn('KeyD'))-Number(driveOn('KeyA')));
     chase.update(a,dt,time.value);
     city(a.position);roads.update(a.position,a.traffic.clock,cam);icons(a.position);
     traffic(a,time.value,cam);sky(cam,a.position);bike(a,dt,drift,brake);

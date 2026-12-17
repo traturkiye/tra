@@ -11,6 +11,73 @@ const browser=await chromium.launch(backgroundChrome({
   args:metal?['--use-angle=metal','--disable-breakpad','--disable-crashpad']:
     ['--use-angle=swiftshader','--enable-unsafe-swiftshader']
 }));
+// Telefon görünümünde gaz, fren ve dönüş. İki parmak aynı anda basılı kalır.
+async function touchDrive(browser){
+  const context=await browser.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true});
+  const phone=await context.newPage();
+  const errors=[];
+  phone.on('pageerror',e=>errors.push('touch '+e.message));
+  phone.on('console',m=>{if(m.type()==='error')errors.push('touch '+m.text())});
+  const session=await context.newCDPSession(phone);
+  const center=async key=>{
+    const box=await phone.locator(`#touch button[data-key="${key}"]`).boundingBox();
+    assert(box,key);
+    return {x:box.x+box.width/2,y:box.y+box.height/2};
+  };
+  const mark=(p,id)=>({x:p.x,y:p.y,id,radiusX:8,radiusY:8,force:1});
+  const fingers=(type,points)=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points});
+  try{
+    await phone.goto('http://127.0.0.1:'+Number(process.env.TRA_LITE_PORT||8764)+'/?stats=1');
+    await phone.waitForFunction(()=>window.ilkSunum,null,{timeout:120000});
+    assert.equal(await phone.locator('#touch').evaluate(el=>getComputedStyle(el).display),'block');
+    assert.deepEqual((await phone.locator('#touch button').allTextContents()).map(t=>t.trim()),['Sol','Sağ','Fren','Gaz']);
+    const overlap=await phone.evaluate(()=>{
+      const hit=(a,b)=>a.width>0&&b.width>0&&a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top;
+      const controls=[...document.querySelectorAll('#touch button')].map(el=>el.getBoundingClientRect());
+      const hud=['nav','mapbox','drive','auto'].map(id=>document.getElementById(id).getBoundingClientRect());
+      hud.push(document.querySelector('aside').getBoundingClientRect(),document.querySelector('footer').getBoundingClientRect());
+      return controls.some(c=>hud.some(h=>hit(c,h)));
+    });
+    assert.equal(overlap,false);
+    const wait=fn=>phone.waitForFunction(fn,null,{timeout:20000});
+    const brake=await center('KeyS'),gas=await center('KeyW'),right=await center('KeyD');
+    await fingers('touchStart',[mark(brake,1)]);
+    await wait(()=>kurye.ride.reverse>0);
+    await fingers('touchEnd',[]);
+    await wait(()=>kurye.ride.reverse===0);
+    await fingers('touchStart',[mark(gas,1)]);
+    await wait(()=>kurye.ride.speed>0);
+    await fingers('touchStart',[mark(gas,1),mark(right,2)]);
+    await wait(()=>kurye.ride.speed>0&&kurye.ride.steering>0.25);
+    assert.equal(await phone.locator('#touch button.on').count(),2);
+    await phone.evaluate(()=>dispatchEvent(new Event('blur')));
+    assert.equal(await phone.locator('#touch button.on').count(),0);
+    await wait(()=>kurye.ride.steering<0.12);
+    await fingers('touchEnd',[]);
+    await fingers('touchStart',[mark(right,1)]);
+    await wait(()=>kurye.ride.steering>0.25);
+    await fingers('touchCancel',[]);
+    assert.equal(await phone.locator('#touch button.on').count(),0);
+    await wait(()=>kurye.ride.steering<0.12);
+    await fingers('touchStart',[mark(right,1)]);
+    await wait(()=>kurye.ride.steering>0.25);
+    await phone.evaluate(()=>{
+      Object.defineProperty(document,'hidden',{configurable:true,get:()=>true});
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    assert.equal(await phone.locator('#touch button.on').count(),0);
+    await wait(()=>kurye.ride.steering<0.12);
+    await fingers('touchEnd',[]);
+    await phone.keyboard.down('d');
+    await wait(()=>kurye.ride.auto===false&&kurye.ride.steering>0.25);
+    await phone.keyboard.up('d');
+    await wait(()=>kurye.ride.steering<0.12);
+    assert.deepEqual(errors,[]);
+    console.log({touch:true});
+  }finally{
+    await context.close();
+  }
+}
 try{
   const page=await browser.newPage({viewport:drive?{width:2560,height:1440}:{width:640,height:360}});
   const errors=[];
@@ -51,6 +118,7 @@ try{
   console.log(metrics);
   assert.equal(metrics.gl,0);
   assert(await page.getByText('© OpenStreetMap katkıda bulunanları').isVisible());
+  assert.equal(await page.locator('#touch').evaluate(el=>getComputedStyle(el).display),'none');
   if(drive){
     const run=await page.evaluate(()=>new Promise(resolve=>{
       const start=performance.now(),a=kurye.ride,pack=kurye.scene.getObjectByName('paket');
@@ -156,6 +224,8 @@ try{
   assert(Object.values(layout.gaps).every(n=>n>0));
   if(!drive)assert(layout.speed>0);
   assert.deepEqual(errors,[]);
+  await page.close();
+  await touchDrive(browser);
 }finally{
   await browser.close();
 }

@@ -62,6 +62,8 @@ Sunucuyu Ctrl+C ile kapatabilirsin. Oyun `public/` altında statik çalışır. 
 | G | Geziye çık, sonraki durağa geç |
 | P / Esc | Duraklat veya devam et |
 
+Dokunmatik ekranda gaz, fren ve dönüş düğmeleri görünür. Gaz ile yönü iki parmakla aynı anda basılı tutabilirsin. Parmak kalkınca, dokunuş iptal olunca veya sayfa odağı gidince basılı giriş sıfırlanır. Masaüstünde bu düğmeler görünmez; klavye aynı kalır.
+
 Ses ilk tuşla veya tıklamayla açılır. Hedefle aranda bina yoksa 7,5 metreye yaklaşınca paket kendiliğinden alınır veya teslim edilir. Durman gerekmez. Üç teslimattan sonra normal vardiyada yeni siparişler gelir, demo biter.
 
 | Kordon | Kıbrıs Şehitleri Caddesi |

@@ -2,7 +2,7 @@
 <html lang="tr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>TRA · Kordon</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="style.css">
@@ -22,6 +22,16 @@
 <div id="notice" hidden></div>
 <div id="keys"><span><kbd>W</kbd> Gaz</span><span><kbd>A D</kbd> Dön</span><span><kbd>S</kbd> Fren</span><span><kbd>Shift</kbd> Kayma</span><span><kbd>T</kbd> Gece</span><span><kbd>C</kbd> Kamera</span><span><kbd>M</kbd> Harita</span><span><kbd>G</kbd> Gezi</span></div>
 <button id="auto"></button>
+<div id="touch">
+  <div id="steer">
+    <button type="button" data-key="KeyA" aria-label="Sola dön" aria-pressed="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M14.5 5 8 12l6.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Sol</button>
+    <button type="button" data-key="KeyD" aria-label="Sağa dön" aria-pressed="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M9.5 5 16 12l-6.5 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Sağ</button>
+  </div>
+  <div id="pedals">
+    <button type="button" data-key="KeyS" aria-label="Fren" aria-pressed="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 9.5 12 16l6-6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Fren</button>
+    <button type="button" data-key="KeyW" aria-label="Gaz" aria-pressed="false"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M6 14.5 12 8l6 6.5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Gaz</button>
+  </div>
+</div>
 </div>
 <footer><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap katkıda bulunanları</a> · <a href="data/" target="_blank" rel="noopener">ODbL</a> · <a href="assets/LISANSLAR.md" target="_blank" rel="noopener">Lisanslar</a><span id="fps"></span></footer>
 <div id="tour" hidden><b id="landmark"></b><small>G Sonraki durak · C Sürüşe dön · H Gizle</small></div>
