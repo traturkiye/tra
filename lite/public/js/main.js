@@ -78,6 +78,7 @@ function pause(){
   if(a.paused)summary();else{sheet.close();last=performance.now()}
 }
 sheet.oncancel=e=>{e.preventDefault();if(a.paused)pause()};
+sheet.onclose=()=>$('view').focus({preventScroll:true});
 $('again').onclick=()=>a.paused?pause():begin(false);
 $('demo').onclick=()=>begin(true);$('auto').onclick=pilot;
 const bindings={ArrowUp:'KeyW',ArrowDown:'KeyS',ArrowLeft:'KeyA',ArrowRight:'KeyD',ShiftLeft:'Shift',ShiftRight:'Shift'};

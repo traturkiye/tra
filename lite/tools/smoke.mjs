@@ -154,7 +154,33 @@ try{
   assert.equal(layout.tables.mall,107);
   assert.equal(layout.labels,498);
   assert(Object.values(layout.gaps).every(n=>n>0));
-  if(!drive)assert(layout.speed>0);
+  if(!drive){
+    assert(layout.speed>0);
+    // Duraklatma penceresinde Tab düğmeler arasında gezer, odak çizgisi görünür, kapanınca odak oyuna döner.
+    const focus=()=>page.evaluate(()=>{
+      const e=document.activeElement,s=getComputedStyle(e);
+      return {id:e.id,ring:e.matches(':focus-visible')&&s.outlineStyle==='solid'&&parseFloat(s.outlineWidth)>=2,
+        open:document.querySelector('#summary').open,paused:kurye.ride.paused};
+    });
+    await page.keyboard.press('Escape');
+    assert.deepEqual(await focus(),{id:'again',ring:true,open:true,paused:true});
+    await page.keyboard.press('Tab');
+    assert.deepEqual(await focus(),{id:'demo',ring:true,open:true,paused:true});
+    await page.keyboard.press('Shift+Tab');
+    assert.deepEqual(await focus(),{id:'again',ring:true,open:true,paused:true});
+    await page.keyboard.press('Enter');
+    await page.waitForFunction(()=>document.activeElement.id==='view');
+    assert.deepEqual(await focus(),{id:'view',ring:false,open:false,paused:false});
+    // Fareyle odaklanan düğmede çizgi çıkmaz. Tıklamayı düğme dışında bırakıp iptal et.
+    await page.keyboard.press('Escape');
+    const box=await page.locator('#demo').boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);await page.mouse.down();
+    assert.deepEqual(await focus(),{id:'demo',ring:false,open:true,paused:true});
+    await page.mouse.move(5,5);await page.mouse.up();
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.activeElement.id==='view');
+    assert.equal(await page.evaluate(()=>kurye.ride.paused),false);
+  }
   assert.deepEqual(errors,[]);
 }finally{
   await browser.close();

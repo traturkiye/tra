@@ -39,6 +39,8 @@ kbd{border:1px solid #ffffff5c;padding:2px 5px;border-radius:4px;font:600 13px i
 #notice{bottom:26%;padding:12px 19px;font-weight:bold;white-space:nowrap}
 button{font:inherit;color:inherit;padding:11px 16px;cursor:pointer;pointer-events:auto}
 button:hover{color:var(--coral)}
+:focus-visible{outline:3px solid var(--paper);outline-offset:3px;box-shadow:0 0 0 8px #1b1c1d}
+#view:focus{outline:none;box-shadow:none}
 #auto{bottom:calc(var(--g) + 75px);font-size:14px;font-weight:650}
 #auto:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--coral);margin-right:8px}
 #auto.running{bottom:calc(var(--g) + 12px)}
